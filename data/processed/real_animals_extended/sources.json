@@ -1,0 +1,17 @@
+[
+  {
+    "label": "caballo",
+    "file": "caballo/caballo_local_seed.jpg",
+    "source": "/Users/willan/RECO/data/processed/general_examples/caballo/caballo.jpg"
+  },
+  {
+    "label": "leon",
+    "file": "leon/leon_local_seed.jpg",
+    "source": "/Users/willan/RECO/data/processed/general_examples/leon/leon.jpg"
+  },
+  {
+    "label": "elefante",
+    "file": "elefante/elefante_local_seed.jpg",
+    "source": "/Users/willan/RECO/data/processed/general_examples/elefante/elefante.jpg"
+  }
+]

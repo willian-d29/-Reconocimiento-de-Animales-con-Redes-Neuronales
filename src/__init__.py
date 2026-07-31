@@ -1,0 +1,1 @@
+"""Animal recognition project package."""

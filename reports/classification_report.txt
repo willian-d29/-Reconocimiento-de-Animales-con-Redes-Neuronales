@@ -1,0 +1,11 @@
+              precision    recall  f1-score   support
+
+     caballo       1.00      1.00      1.00        14
+    elefante       1.00      1.00      1.00        10
+        gato       1.00      1.00      1.00        13
+        leon       0.92      1.00      0.96        11
+       perro       1.00      0.92      0.96        12
+
+    accuracy                           0.98        60
+   macro avg       0.98      0.98      0.98        60
+weighted avg       0.98      0.98      0.98        60
