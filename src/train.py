@@ -6,11 +6,10 @@ from pathlib import Path
 
 import tensorflow as tf
 
-from src.config import DEMO_DATA_DIR, EXTENDED_REAL_DATA_DIR, MODELS_DIR, REAL_DATA_DIR, REPORTS_DIR
+from src.config import EXTENDED_REAL_DATA_DIR, MODELS_DIR, REAL_DATA_DIR, REPORTS_DIR
 from src.data import load_datasets
 from src.models import get_model
 from src.plots import dataset_predictions, save_confusion_matrix, save_training_curves
-from src.prepare_cifar_animals import prepare_cifar_animals
 from src.prepare_extended_real_animals import prepare_extended_real_animals
 from src.prepare_real_animals import prepare_real_animals
 
@@ -25,12 +24,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model",
-        choices=["baseline", "transfer"],
-        default="transfer",
-        help="baseline = CNN simple, transfer = MobileNetV2 mejorado.",
+        choices=["cnn"],
+        default="cnn",
+        help="cnn = red neuronal convolucional propia entrenada desde cero.",
     )
     parser.add_argument("--epochs", type=int, default=12)
-    parser.add_argument("--fine-tune", action="store_true", help="Ajusta las ultimas capas de MobileNetV2.")
     parser.add_argument(
         "--output-prefix",
         default=None,
@@ -45,13 +43,11 @@ def main() -> None:
         prepare_real_animals(args.data_dir)
     elif args.data_dir == EXTENDED_REAL_DATA_DIR:
         prepare_extended_real_animals(args.data_dir, skip_downloads=True)
-    elif args.data_dir == DEMO_DATA_DIR:
-        prepare_cifar_animals(args.data_dir)
 
     train_ds, val_ds, class_names = load_datasets(args.data_dir)
-    output_prefix = args.output_prefix or ("transfer_extended" if args.data_dir == EXTENDED_REAL_DATA_DIR else args.model)
+    output_prefix = args.output_prefix or ("cnn_animales" if args.data_dir == EXTENDED_REAL_DATA_DIR else args.model)
 
-    model = get_model(args.model, num_classes=len(class_names), fine_tune=args.fine_tune)
+    model = get_model(args.model, num_classes=len(class_names))
     callbacks = [
         tf.keras.callbacks.EarlyStopping(
             monitor="val_accuracy",
@@ -84,7 +80,6 @@ def main() -> None:
 
     metrics = {
         "model": args.model,
-        "fine_tune": args.fine_tune,
         "validation_loss": float(loss),
         "validation_accuracy": float(accuracy),
         "classes": class_names,

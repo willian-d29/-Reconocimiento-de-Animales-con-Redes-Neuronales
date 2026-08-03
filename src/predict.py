@@ -6,9 +6,8 @@ from pathlib import Path
 import numpy as np
 import tensorflow as tf
 
-from src.config import DEMO_DATA_DIR, EXTENDED_REAL_DATA_DIR, IMAGE_SIZE, LABEL_TRANSLATIONS, MODELS_DIR, REAL_DATA_DIR
+from src.config import EXTENDED_REAL_DATA_DIR, IMAGE_SIZE, LABEL_TRANSLATIONS, MODELS_DIR, REAL_DATA_DIR
 from src.data import validate_dataset_dir
-from src.prepare_cifar_animals import prepare_cifar_animals
 from src.prepare_extended_real_animals import prepare_extended_real_animals
 from src.prepare_real_animals import prepare_real_animals
 
@@ -17,7 +16,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Predice el animal de una imagen.")
     parser.add_argument("image", type=Path, help="Ruta de la imagen a clasificar.")
     parser.add_argument("--data-dir", type=Path, default=EXTENDED_REAL_DATA_DIR)
-    parser.add_argument("--model-path", type=Path, default=MODELS_DIR / "transfer_extended_final.keras")
+    parser.add_argument("--model-path", type=Path, default=MODELS_DIR / "cnn_animales_final.keras")
     return parser.parse_args()
 
 
@@ -34,8 +33,6 @@ def main() -> None:
         prepare_real_animals(args.data_dir)
     elif args.data_dir == EXTENDED_REAL_DATA_DIR:
         prepare_extended_real_animals(args.data_dir, skip_downloads=True)
-    elif args.data_dir == DEMO_DATA_DIR:
-        prepare_cifar_animals(args.data_dir)
 
     class_names = load_class_names(args.data_dir)
     model = tf.keras.models.load_model(args.model_path)

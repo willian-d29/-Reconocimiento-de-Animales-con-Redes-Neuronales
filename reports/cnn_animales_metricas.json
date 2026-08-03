@@ -1,0 +1,13 @@
+{
+  "model": "cnn",
+  "validation_loss": 0.594015896320343,
+  "validation_accuracy": 0.8500000238418579,
+  "classes": [
+    "caballo",
+    "elefante",
+    "gato",
+    "leon",
+    "perro"
+  ],
+  "saved_model": "/Users/willan/RECO/models/cnn_animales_final.keras"
+}

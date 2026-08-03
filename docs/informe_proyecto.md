@@ -2,101 +2,115 @@
 
 ## Titulo
 
-Reconocimiento de animales usando redes neuronales convolucionales y transfer
-learning.
+Reconocimiento de animales usando una red neuronal convolucional propia.
 
 ## Problema
 
-El reconocimiento de animales en imagenes es una tarea de vision por computadora.
-El objetivo es que un sistema de inteligencia artificial reciba una imagen y
-clasifique que animal aparece en ella.
+El reconocimiento de animales en imagenes es una tarea de vision por
+computadora. El objetivo es que un sistema de inteligencia artificial reciba una
+imagen y clasifique que animal aparece en ella.
 
 ## Objetivo general
 
-Desarrollar un modelo de red neuronal capaz de clasificar imagenes de animales.
+Desarrollar y entrenar desde cero un modelo de red neuronal capaz de clasificar
+imagenes de animales reales.
 
 ## Objetivos especificos
 
-- Usar un dataset de imagenes de animales.
-- Implementar una CNN basica como modelo inicial.
-- Mejorar el modelo usando transfer learning.
+- Organizar un dataset real por clases.
+- Implementar una CNN propia entrenada desde cero.
+- Entrenar el modelo con TensorFlow/Keras.
 - Evaluar el rendimiento con accuracy, graficas y matriz de confusion.
-- Crear una funcion de prediccion para imagenes nuevas.
+- Crear una interfaz visual en Pygame para probar el modelo.
 
 ## Algoritmo utilizado
 
-Se utilizaron redes neuronales convolucionales (CNN), que son redes especializadas
-en imagenes. Estas redes aprenden caracteristicas visuales como bordes, formas,
-texturas y patrones.
+Se utilizaron redes neuronales convolucionales, conocidas como CNN. Estas redes
+son adecuadas para imagenes porque aprenden caracteristicas visuales por etapas:
+primero patrones simples como bordes y colores, y luego combinaciones mas
+complejas como formas y texturas.
 
-El modelo mejorado usa MobileNetV2, una red neuronal ya entrenada con ImageNet.
-Esta tecnica se llama transfer learning, porque se transfiere conocimiento de un
-modelo entrenado previamente a una nueva tarea.
+El modelo del proyecto fue construido por nosotros en `src/models.py` y fue
+entrenado desde cero con el dataset del proyecto.
 
 ## Codigo fuente base
 
 Como referencia se uso la documentacion oficial de TensorFlow/Keras sobre
-clasificacion de imagenes y transfer learning:
+clasificacion de imagenes y capas convolucionales:
 
-- https://www.tensorflow.org/tutorials/images/transfer_learning
-- https://keras.io/guides/transfer_learning/
+- https://www.tensorflow.org/tutorials/images/classification
+- https://keras.io/api/layers/convolution_layers/
 
 ## Dataset
 
-El proyecto usa un dataset real ampliado con cinco clases: caballo, elefante,
-gato, leon y perro. Esta opcion permite entrenar y probar el modelo con
-fotografias reales sin configurar Kaggle.
+El proyecto usa un dataset real ampliado con cinco clases:
 
-Como ampliacion, se puede usar CIFAR-10 filtrado solo a animales. Esta opcion se
-descarga automaticamente desde Keras y permite trabajar con imagenes reales sin
-configurar Kaggle. Las clases usadas son ave, gato, venado, perro, rana y
-caballo.
+- caballo
+- elefante
+- gato
+- leon
+- perro
 
-Para una version mas completa, se recomienda Animals-10 de Kaggle:
+Cada clase tiene 60 imagenes, para un total de 300 imagenes. Las imagenes estan
+organizadas en:
 
-https://www.kaggle.com/datasets/alessiocorrado99/animals10
+```text
+data/processed/real_animals_extended/
+```
 
-Animals-10 contiene imagenes de animales como perro, gato, caballo, mariposa,
-gallina, vaca, oveja, elefante, arana y ardilla.
+La division entre entrenamiento y validacion se hace automaticamente con
+`image_dataset_from_directory`.
+
+## Modelo
+
+La CNN propia tiene esta idea general:
+
+- Capa de entrada para imagenes de 224x224 pixeles.
+- Aumento de datos para variar las imagenes durante el entrenamiento.
+- Reescalado de pixeles de 0-255 a 0-1.
+- Bloques convolucionales con `Conv2D`, `MaxPooling2D` y `Dropout`.
+- Capa densa final con activacion `softmax` para elegir una de las 5 clases.
 
 ## Mejoras realizadas
 
-### 1. Modelo base y modelo mejorado
+### 1. Dataset real
 
-Se implemento una CNN basica para tener un punto de comparacion. Luego se agrego
-un modelo mejorado usando MobileNetV2 con transfer learning.
+Se dejo un dataset basado en fotografias reales de animales.
 
-### 2. Aumento de datos
+### 2. Modelo propio
 
-Se agregaron transformaciones aleatorias a las imagenes:
+Se dejo un unico flujo de reconocimiento: la CNN propia entrenada desde cero.
+
+### 3. Aumento de datos
+
+Se agregaron transformaciones aleatorias:
 
 - Volteo horizontal.
-- Rotacion.
+- Rotacion leve.
 - Zoom.
 - Cambio de contraste.
 
-Esto ayuda a que el modelo generalice mejor y no memorice solamente las imagenes
-de entrenamiento.
+Esto ayuda a que el modelo no memorice exactamente las mismas imagenes.
 
-### 3. Early stopping
+### 4. Early stopping
 
-Se agrego EarlyStopping para detener el entrenamiento cuando la precision de
-validacion deja de mejorar. Esto ayuda a evitar sobreentrenamiento.
+Se agrego `EarlyStopping` para detener el entrenamiento cuando la precision de
+validacion deja de mejorar.
 
-### 4. Guardado del mejor modelo
+### 5. Guardado del mejor modelo
 
-Se agrego ModelCheckpoint para guardar automaticamente el mejor modelo encontrado
-durante el entrenamiento.
+Se agrego `ModelCheckpoint` para guardar automaticamente el mejor modelo durante
+el entrenamiento.
 
-### 5. Evaluacion visual
+### 6. Evaluacion visual
 
-Se agregaron graficas de accuracy, loss y una matriz de confusion. Esto permite
-analizar en que clases el modelo acierta y en cuales se equivoca.
+Se generan graficas de accuracy, loss y matriz de confusion para analizar el
+comportamiento del modelo.
 
-### 6. Prediccion de imagenes nuevas
+### 7. Interfaz visual
 
-Se agrego un script que permite cargar una imagen nueva y obtener el animal
-predicho con su porcentaje de confianza.
+Se agrego una app en Pygame con seleccion de imagen, reconocimiento individual,
+procesamiento de grupo y carga de imagen propia.
 
 ## Como ejecutar
 
@@ -108,32 +122,10 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Nota: para evitar problemas de compatibilidad con TensorFlow se recomienda usar
-Python 3.10, 3.11, 3.12 o 3.13.
-
-Entrenar modelo base:
+Entrenar:
 
 ```bash
-python -m src.train --model baseline --epochs 12
-```
-
-Entrenar modelo mejorado:
-
-```bash
-python -m src.train --model transfer --epochs 12
-```
-
-Los comandos anteriores usan el dataset real ampliado. Para usar CIFAR-10
-filtrado:
-
-```bash
-python -m src.train --model transfer --epochs 12 --data-dir data/processed/cifar_animals
-```
-
-Para usar Animals-10:
-
-```bash
-python -m src.train --model transfer --epochs 12 --data-dir data/raw/animals10
+python -m src.train --model cnn --epochs 20
 ```
 
 Evaluar:
@@ -142,37 +134,38 @@ Evaluar:
 python -m src.evaluate
 ```
 
-Predecir:
+Predecir una imagen:
 
 ```bash
 python -m src.predict imagen.jpg
 ```
 
-Abrir interfaz visual en Pygame:
+Abrir la interfaz visual:
 
 ```bash
 python -m src.pygame_app
 ```
 
-La interfaz permite seleccionar ejemplos ya incluidos, reconocer una imagen,
-reconocer un grupo de imagenes y abrir una imagen propia.
-
 ## Resultados
 
-Los resultados se guardan en la carpeta `reports/`. Al finalizar el entrenamiento
-se generan metricas en formato JSON, graficas de entrenamiento y matriz de
-confusion.
+Los resultados principales se guardan en:
 
-El entrenamiento real actual guarda los resultados principales en:
+- `models/cnn_animales_final.keras`
+- `reports/cnn_animales_metricas.json`
+- `reports/cnn_animales_curvas.png`
+- `reports/cnn_animales_matriz_confusion.png`
+- `reports/classification_report.txt`
+- `reports/matriz_confusion.png`
 
-- `reports/transfer_extended_metricas.json`
-- `reports/transfer_extended_curvas.png`
-- `reports/transfer_extended_matriz_confusion.png`
+Resultado actual:
+
+```text
+Accuracy de validacion: 85.00%
+```
 
 ## Conclusion
 
-El proyecto permite reconocer animales usando redes neuronales. La mejora mas
-importante fue aplicar transfer learning con MobileNetV2, ya que permite usar una
-red previamente entrenada para extraer caracteristicas visuales. Ademas, el
-aumento de datos, early stopping y matriz de confusion hacen que el sistema sea
-mas robusto y mas facil de evaluar.
+El proyecto demuestra el flujo completo de un sistema de IA: preparar datos,
+construir una red neuronal, entrenarla, evaluarla y usarla en una aplicacion
+visual. La decision principal fue usar una CNN propia para que el proceso sea
+mas adecuado para un curso de Inteligencia Artificial.

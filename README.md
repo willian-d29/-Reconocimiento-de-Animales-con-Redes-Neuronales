@@ -1,14 +1,15 @@
 # Reconocimiento de Animales con Redes Neuronales
 
 Proyecto de Inteligencia Artificial para reconocer animales en imagenes usando
-redes neuronales convolucionales y transfer learning con MobileNetV2.
+una red neuronal convolucional propia, entrenada desde cero con fotografias
+reales.
 
-El proyecto incluye una app visual en Pygame, un dataset real ampliado, modelo
-entrenado, metricas, matriz de confusion y capturas de funcionamiento.
+El proyecto incluye una app visual en Pygame, dataset organizado por clases,
+modelo entrenado, metricas, matriz de confusion y capturas de funcionamiento.
 
-## Animales Entrenados
+## Animales entrenados
 
-El modelo principal fue entrenado con 5 clases reales:
+La CNN propia reconoce 5 clases:
 
 - `caballo`
 - `elefante`
@@ -27,71 +28,63 @@ data/processed/real_animals_extended/
   perro/      60 imagenes
 ```
 
-Total: 300 imagenes. Las clases nuevas usan fotografias reales como base y
-aumento de datos sobre esas fotografias. No se usan caricaturas.
+Total: 300 imagenes reales. El reconocimiento se realiza con la CNN propia del
+proyecto.
 
 ## Capturas
 
-### Pantalla Principal
+### Pantalla principal
 
 ![Pantalla principal](docs/screenshots/01_app_inicio.png)
 
-### Reconocimiento con el Modelo Entrenado
+### Reconocimiento individual
 
-![Reconocimiento entrenado](docs/screenshots/02_reconocimiento_entrenado.png)
+![Reconocimiento individual](docs/screenshots/02_reconocimiento_individual.png)
 
-### Reconocimiento General con ImageNet
+### Procesamiento de grupo
 
-![Reconocimiento general](docs/screenshots/03_reconocimiento_general.png)
+![Procesamiento de grupo](docs/screenshots/03_procesamiento_grupo.png)
 
-### Procesamiento de Grupo
+## Como funciona
 
-![Procesamiento de grupo](docs/screenshots/04_procesamiento_grupo.png)
+1. Las imagenes estan separadas por carpetas. Cada carpeta representa una clase:
+   caballo, elefante, gato, leon o perro.
+2. `src/train.py` carga el dataset y lo divide automaticamente en entrenamiento
+   y validacion.
+3. `src/models.py` crea una CNN propia con capas `Conv2D`, `MaxPooling2D`,
+   `Dropout` y `Dense`.
+4. Durante el entrenamiento, la red aprende patrones visuales de las imagenes:
+   bordes, colores, texturas y formas.
+5. El mejor modelo se guarda en `models/cnn_animales_best.keras` y el modelo
+   final se guarda en `models/cnn_animales_final.keras`.
+6. La app de Pygame carga ese modelo y predice la clase de una imagen nueva.
 
-## Como Funciona
+Este flujo es el importante para el curso: preparar datos, entrenar una red
+neuronal propia, evaluar resultados y usar el modelo en una aplicacion visual.
 
-El sistema tiene dos modos:
-
-1. `Reconocer imagen`: usa el modelo entrenado del proyecto. Reconoce las 5
-   clases del dataset: caballo, elefante, gato, leon y perro.
-2. `Reconocer general`: usa MobileNetV2 preentrenado en ImageNet. Sirve para
-   probar animales extra que no pertenecen al dataset entrenado, por ejemplo
-   aguila, tiburon o tortuga.
-
-La mejora principal frente a una CNN simple es el uso de transfer learning:
-MobileNetV2 ya aprendio caracteristicas visuales generales, y el proyecto ajusta
-una nueva salida para clasificar los animales del dataset.
-
-## Resultados
+## Resultados actuales
 
 Modelo principal:
 
 ```text
-models/transfer_extended_final.keras
+models/cnn_animales_final.keras
 ```
 
 Metricas:
 
 ```text
-reports/transfer_extended_metricas.json
+reports/cnn_animales_metricas.json
 ```
 
 Resultado obtenido:
 
 ```text
-Accuracy de validacion: 98.33%
+Accuracy de validacion: 85.00%
 Clases: caballo, elefante, gato, leon, perro
 ```
 
-Ejemplos de prediccion:
-
-```text
-caballo  -> 89.09%
-elefante -> 91.88%
-gato     -> 44.22%
-leon     -> 88.40%
-perro    -> 77.52%
-```
+El resultado es correcto para este proyecto porque la red fue entrenada por
+nosotros desde cero.
 
 ## Instalacion
 
@@ -111,7 +104,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Ejecutar la App Visual
+## Ejecutar la app visual
 
 ```bash
 source .venv/bin/activate
@@ -120,25 +113,34 @@ python -m src.pygame_app
 
 La app abre una ventana de escritorio con:
 
-- Galeria de imagenes reales.
-- Boton `Reconocer imagen` para el modelo entrenado.
-- Boton `Reconocer general` para animales extra con ImageNet.
+- Galeria de ejemplos reales del dataset entrenado.
+- Boton `Reconocer imagen` para clasificar una imagen individual.
 - Boton `Procesar grupo` para clasificar varios ejemplos.
 - Boton `Abrir imagen` para elegir una imagen propia.
 
-## Predecir Desde Terminal
+## Entrenar de nuevo
 
 ```bash
-python -m src.predict ruta/de/imagen.jpg
+python -m src.train --model cnn --epochs 20
 ```
 
-Ejemplo:
+El comando usa por defecto:
 
-```bash
-python -m src.predict data/processed/real_animals_extended/leon/leon_0000.jpg
+```text
+data/processed/real_animals_extended/
 ```
 
-## Evaluar el Modelo
+y guarda:
+
+```text
+models/cnn_animales_best.keras
+models/cnn_animales_final.keras
+reports/cnn_animales_metricas.json
+reports/cnn_animales_curvas.png
+reports/cnn_animales_matriz_confusion.png
+```
+
+## Evaluar el modelo
 
 ```bash
 python -m src.evaluate
@@ -151,41 +153,29 @@ reports/classification_report.txt
 reports/matriz_confusion.png
 ```
 
-## Entrenar de Nuevo
+## Predecir desde terminal
 
 ```bash
-python -m src.train --model transfer --epochs 8
+python -m src.predict ruta/de/imagen.jpg
 ```
 
-El comando usa por defecto:
+Ejemplo:
 
-```text
-data/processed/real_animals_extended/
+```bash
+python -m src.predict data/processed/real_animals_extended/leon/leon_0000.jpg
 ```
 
-y guarda:
+## Preparar dataset
 
-```text
-models/transfer_extended_final.keras
-reports/transfer_extended_metricas.json
-reports/transfer_extended_curvas.png
-reports/transfer_extended_matriz_confusion.png
-```
-
-## Preparar Dataset Ampliado
-
-El dataset final ya esta incluido. Para reconstruirlo:
+El dataset final ya esta incluido. Para reconstruirlo desde los recursos reales
+incluidos o descargables:
 
 ```bash
 python -m src.prepare_extended_real_animals --max-per-class 60 --skip-downloads --force
 ```
 
-El script usa:
-
-- Fotos reales de gato/perro desde el dataset real base.
-- Fotos reales locales descargadas para caballo, leon y elefante.
-- Aumento de datos sobre fotos reales: recorte, espejo, rotacion leve, brillo,
-  contraste y color.
+El script crea las cinco carpetas del dataset y aplica aumento de datos sobre
+fotografias reales: espejo, recorte, rotacion leve, brillo, contraste y color.
 
 ## Estructura
 
@@ -194,18 +184,20 @@ RECO/
   data/
     processed/
       real_animals_extended/    # dataset real de 5 clases
-      general_examples/         # ejemplos extra para ImageNet
   docs/
     screenshots/                # capturas de la app
     informe_proyecto.md
     guia_dataset.md
     exposicion.md
   models/
-    transfer_extended_final.keras
+    cnn_animales_best.keras
+    cnn_animales_final.keras
   reports/
-    transfer_extended_metricas.json
-    transfer_extended_curvas.png
-    transfer_extended_matriz_confusion.png
+    cnn_animales_metricas.json
+    cnn_animales_curvas.png
+    cnn_animales_matriz_confusion.png
+    classification_report.txt
+    matriz_confusion.png
   src/
     train.py
     evaluate.py
@@ -219,7 +211,6 @@ RECO/
 
 - Python
 - TensorFlow / Keras
-- MobileNetV2
 - Pygame
 - Pillow
 - NumPy
@@ -228,9 +219,7 @@ RECO/
 
 ## Referencias
 
-- TensorFlow Transfer Learning:
-  https://www.tensorflow.org/tutorials/images/transfer_learning
-- Keras Transfer Learning:
-  https://keras.io/guides/transfer_learning/
-- MobileNetV2:
-  https://keras.io/api/applications/mobilenet/
+- TensorFlow: clasificacion de imagenes:
+  https://www.tensorflow.org/tutorials/images/classification
+- Keras: capas convolucionales:
+  https://keras.io/api/layers/convolution_layers/

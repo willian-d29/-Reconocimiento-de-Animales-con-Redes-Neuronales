@@ -10,8 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageOps
 
-from src.config import DATA_DIR, EXTENDED_REAL_DATA_DIR, GENERAL_EXAMPLES_DIR, REAL_DATA_DIR, SEED
-from src.prepare_general_examples import prepare_general_examples
+from src.config import DATA_DIR, EXTENDED_REAL_DATA_DIR, REAL_DATA_DIR, SEED
 from src.prepare_real_animals import prepare_real_animals
 
 
@@ -63,36 +62,11 @@ def download_image(url: str, output_path: Path) -> None:
     temp_path.unlink(missing_ok=True)
 
 
-def copy_local_example_seed(class_name: str, class_seed_dir: Path) -> list[dict[str, str]]:
-    metadata: list[dict[str, str]] = []
-    local_dir = GENERAL_EXAMPLES_DIR / class_name
-    if not local_dir.exists():
-        return metadata
-    for source in sorted(local_dir.glob("*.jpg"))[:1]:
-        target = class_seed_dir / f"{class_name}_local_seed.jpg"
-        if not target.exists():
-            shutil.copy2(source, target)
-        metadata.append(
-            {
-                "label": class_name,
-                "file": str(target.relative_to(SEED_DIR)),
-                "source": str(source),
-            }
-        )
-    return metadata
-
-
 def prepare_seed_images(skip_downloads: bool = False) -> list[dict[str, str]]:
     metadata: list[dict[str, str]] = []
-    if skip_downloads:
-        try:
-            prepare_general_examples(GENERAL_EXAMPLES_DIR)
-        except Exception:
-            pass
     for class_name, file_names in CURATED_IMAGES.items():
         class_seed_dir = SEED_DIR / class_name
         class_seed_dir.mkdir(parents=True, exist_ok=True)
-        metadata.extend(copy_local_example_seed(class_name, class_seed_dir))
         if skip_downloads:
             continue
         for index, file_name in enumerate(file_names):

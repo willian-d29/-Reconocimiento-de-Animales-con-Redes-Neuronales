@@ -11,16 +11,14 @@ reports/*.txt
 
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-!data/processed/general_examples/
-!data/processed/general_examples/**
 !data/processed/real_animals_extended/
 !data/processed/real_animals_extended/**
 !models/.gitkeep
-!models/transfer_extended_best.keras
-!models/transfer_extended_final.keras
+!models/cnn_animales_best.keras
+!models/cnn_animales_final.keras
 !reports/.gitkeep
 !reports/classification_report.txt
 !reports/matriz_confusion.png
-!reports/transfer_extended_curvas.png
-!reports/transfer_extended_matriz_confusion.png
-!reports/transfer_extended_metricas.json
+!reports/cnn_animales_curvas.png
+!reports/cnn_animales_matriz_confusion.png
+!reports/cnn_animales_metricas.json
