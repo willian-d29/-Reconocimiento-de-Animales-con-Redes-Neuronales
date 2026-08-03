@@ -116,7 +116,8 @@ La app abre una ventana de escritorio con:
 - Galeria de ejemplos reales del dataset entrenado.
 - Boton `Reconocer imagen` para clasificar una imagen individual.
 - Boton `Procesar grupo` para clasificar varios ejemplos.
-- Boton `Abrir imagen` para elegir una imagen propia.
+- Boton `Abrir imagen` para elegir una imagen propia. Soporta JPG, PNG, WEBP,
+  TIFF, GIF y HEIC en macOS.
 
 ## Entrenar de nuevo
 

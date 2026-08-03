@@ -15,8 +15,9 @@ import pygame
 import tensorflow as tf
 from PIL import Image
 
-from src.config import EXTENDED_REAL_DATA_DIR, IMAGE_SIZE, LABEL_TRANSLATIONS, MODELS_DIR, REAL_DATA_DIR
+from src.config import EXTENDED_REAL_DATA_DIR, LABEL_TRANSLATIONS, MODELS_DIR, REAL_DATA_DIR
 from src.data import validate_dataset_dir
+from src.image_utils import SUPPORTED_IMAGE_EXTENSIONS, image_array_for_model, open_rgb_image, validate_image_file
 from src.prepare_extended_real_animals import prepare_extended_real_animals
 from src.prepare_real_animals import prepare_real_animals
 
@@ -25,7 +26,7 @@ WIDTH = 1240
 HEIGHT = 780
 FPS = 30
 MODEL_PATH = MODELS_DIR / "cnn_animales_final.keras"
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+IMAGE_EXTENSIONS = SUPPORTED_IMAGE_EXTENSIONS
 PREFERRED_DEMO_IMAGES = {
     "caballo": "caballo_0059.jpg",
     "elefante": "elefante_0047.jpg",
@@ -109,14 +110,8 @@ def find_one_demo_per_class(dataset_dir: Path) -> list[Path]:
     return paths
 
 
-def load_image_for_model(path: Path) -> np.ndarray:
-    image = Image.open(path).convert("RGB").resize(IMAGE_SIZE)
-    image_array = tf.keras.utils.img_to_array(image)
-    return np.expand_dims(image_array, axis=0)
-
-
 def predict_path(model, path: Path, labels: list[str]) -> list[tuple[str, float]]:
-    probabilities = model.predict(load_image_for_model(path), verbose=0)[0]
+    probabilities = model.predict(image_array_for_model(path), verbose=0)[0]
     ranking = np.argsort(probabilities)[::-1]
     results: list[tuple[str, float]] = []
     for index in ranking[:3]:
@@ -126,7 +121,7 @@ def predict_path(model, path: Path, labels: list[str]) -> list[tuple[str, float]
 
 
 def make_thumbnail(path: Path, size: tuple[int, int]) -> pygame.Surface:
-    image = Image.open(path).convert("RGB")
+    image = open_rgb_image(path)
     image.thumbnail(size, Image.Resampling.LANCZOS)
     surface = pygame.image.fromstring(image.tobytes(), image.size, "RGB")
     thumb = pygame.Surface(size)
@@ -136,26 +131,26 @@ def make_thumbnail(path: Path, size: tuple[int, int]) -> pygame.Surface:
 
 
 def make_preview(path: Path, max_size: tuple[int, int]) -> pygame.Surface:
-    image = Image.open(path).convert("RGB")
+    image = open_rgb_image(path)
     image.thumbnail(max_size, Image.Resampling.LANCZOS)
     return pygame.image.fromstring(image.tobytes(), image.size, "RGB")
 
 
 def choose_image_file() -> Path | None:
-    if platform.system() == "Darwin":
-        script = """
-        set imageFile to choose file with prompt "Selecciona una imagen de animal" of type {"public.image"}
-        POSIX path of imageFile
-        """
-        result = subprocess.run(
-            ["osascript", "-e", script],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            return Path(result.stdout.strip())
+    if platform.system() != "Darwin":
         return None
+    script = """
+    set imageFile to choose file with prompt "Selecciona una imagen de animal" of type {"public.image"}
+    POSIX path of imageFile
+    """
+    result = subprocess.run(
+        ["osascript", "-e", script],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        return Path(result.stdout.strip())
     return None
 
 
@@ -273,16 +268,24 @@ class AnimalRecognizerApp:
     def select_image(self, path: Path, clear_message: bool = True) -> None:
         self.selected_path = path
         try:
+            validate_image_file(path)
             self.selected_preview = make_preview(path, (544, 382))
             self.predictions = []
             self.custom_image = not path.is_relative_to(self.dataset_dir)
             self.mode = "single"
             if clear_message:
-                self.message = f"Seleccionaste {readable_label(path.parent.name)}. Pulsa Reconocer imagen."
+                if self.custom_image:
+                    self.message = (
+                        "Imagen propia cargada. Pulsa Reconocer imagen. "
+                        f"Clases posibles: {', '.join(readable_label(label) for label in self.labels)}."
+                    )
+                else:
+                    self.message = f"Seleccionaste {readable_label(path.parent.name)}. Pulsa Reconocer imagen."
         except Exception as exc:
             self.selected_path = None
             self.selected_preview = None
             self.predictions = []
+            self.custom_image = False
             self.message = f"No pude abrir esa imagen: {exc}"
 
     def open_custom_image(self) -> None:
@@ -290,10 +293,9 @@ class AnimalRecognizerApp:
         if path is None:
             self.message = "No se selecciono ninguna imagen."
             return
-        if path.suffix.lower() not in IMAGE_EXTENSIONS:
-            self.message = "El archivo elegido no parece ser una imagen compatible."
-            return
         self.select_image(path)
+        if self.selected_path is not None and self.model is not None:
+            self.recognize_selected()
 
     def recognize_selected(self) -> None:
         if self.model is None:
@@ -303,9 +305,18 @@ class AnimalRecognizerApp:
             self.message = "Selecciona una imagen antes de reconocer."
             return
         self.mode = "single"
-        self.predictions = predict_path(self.model, self.selected_path, self.labels)
-        best_label, best_score = self.predictions[0]
-        self.message = f"Resultado: {best_label} con {best_score:.2f}% de confianza."
+        try:
+            self.predictions = predict_path(self.model, self.selected_path, self.labels)
+            best_label, best_score = self.predictions[0]
+            suffix = (
+                " Recuerda: el modelo solo elige entre las 5 clases entrenadas."
+                if self.custom_image
+                else ""
+            )
+            self.message = f"Resultado: {best_label} con {best_score:.2f}% de confianza.{suffix}"
+        except Exception as exc:
+            self.predictions = []
+            self.message = f"No pude reconocer esa imagen: {exc}"
 
     def recognize_batch(self) -> None:
         if self.model is None:
@@ -467,8 +478,9 @@ class AnimalRecognizerApp:
             path_label = readable_label(self.selected_path.parent.name)
         meta = pygame.Rect(rect.x + 28, rect.bottom - 52, rect.width - 56, 30)
         pygame.draw.rect(self.screen, SUBTLE, meta, border_radius=6)
+        meta_title = "Origen" if self.custom_image else "Clase esperada"
         self.draw_text(file_name, (meta.x + 12, meta.y + 7), self.small, INK)
-        self.draw_text(f"Clase esperada: {path_label}", (meta.right - 190, meta.y + 7), self.small, MUTED)
+        self.draw_text(f"{meta_title}: {path_label}", (meta.right - 190, meta.y + 7), self.small, MUTED)
 
     def draw_result_panel(self) -> None:
         rect = pygame.Rect(910, 94, 306, 482)

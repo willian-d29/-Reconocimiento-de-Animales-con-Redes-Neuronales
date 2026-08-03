@@ -6,8 +6,9 @@ from pathlib import Path
 import numpy as np
 import tensorflow as tf
 
-from src.config import EXTENDED_REAL_DATA_DIR, IMAGE_SIZE, LABEL_TRANSLATIONS, MODELS_DIR, REAL_DATA_DIR
+from src.config import EXTENDED_REAL_DATA_DIR, LABEL_TRANSLATIONS, MODELS_DIR, REAL_DATA_DIR
 from src.data import validate_dataset_dir
+from src.image_utils import image_array_for_model, validate_image_file
 from src.prepare_extended_real_animals import prepare_extended_real_animals
 from src.prepare_real_animals import prepare_real_animals
 
@@ -27,8 +28,7 @@ def load_class_names(dataset_dir: Path) -> list[str]:
 
 def main() -> None:
     args = parse_args()
-    if not args.image.exists():
-        raise FileNotFoundError(f"No existe la imagen: {args.image}")
+    validate_image_file(args.image)
     if args.data_dir == REAL_DATA_DIR:
         prepare_real_animals(args.data_dir)
     elif args.data_dir == EXTENDED_REAL_DATA_DIR:
@@ -37,11 +37,7 @@ def main() -> None:
     class_names = load_class_names(args.data_dir)
     model = tf.keras.models.load_model(args.model_path)
 
-    image = tf.keras.utils.load_img(args.image, target_size=IMAGE_SIZE)
-    image_array = tf.keras.utils.img_to_array(image)
-    image_array = np.expand_dims(image_array, axis=0)
-
-    probabilities = model.predict(image_array, verbose=0)[0]
+    probabilities = model.predict(image_array_for_model(args.image), verbose=0)[0]
     best_index = int(np.argmax(probabilities))
     raw_label = class_names[best_index]
     label = LABEL_TRANSLATIONS.get(raw_label, raw_label)
